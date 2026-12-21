@@ -57,3 +57,6 @@
 .prose-table thead th{border-bottom:2px solid var(--purple-300);background:var(--purple-50);font-weight:600;white-space:nowrap}
 .prose-table tbody tr:last-child td{border-bottom:0}
 .prose-table .num{text-align:right;font-variant-numeric:tabular-nums}
+
+.article-content .article-image:has(+ .article-image-credit){margin-bottom:8px}
+.article-content .article-image-credit{width:100%;max-width:var(--post-measure);margin:0 auto 28px;font-size:var(--fs-sm);line-height:1.6;color:var(--ink-muted);text-align:right}

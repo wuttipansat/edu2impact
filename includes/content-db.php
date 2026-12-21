@@ -137,6 +137,7 @@ function content_db_posts(PDO $pdo, string $kind): array {
             'title' => $row['title'],
             'summary' => (string) $row['summary'],
             'image' => content_db_image_ref($row),
+            'cover_credit' => (string) ($row['cover_credit'] ?? ''),
             'date' => (string) $row['post_date'],
             'author' => (string) $row['author'],
             'featured' => (bool) $row['featured'],

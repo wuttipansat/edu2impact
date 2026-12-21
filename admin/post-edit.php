@@ -153,6 +153,7 @@ echo admin_table_box(count($tblKeep), $tblN + 1); ?>
 <label class="check" for="cover_file">เลือกรูปใหม่จากเครื่อง</label>
 <input id="cover_file" type="file" name="cover_file" accept="image/*" data-preview="cover-prev"><div id="cover-prev" class="pending" hidden></div>
 <label class="check">คำอธิบายรูปปก (ไม่บังคับ)<input name="cover_alt" maxlength="400"></label>
+<label class="check">คำบรรยายใต้รูปปก (ไม่บังคับ)<input name="cover_credit" value="<?= e($p['cover_credit']) ?>" maxlength="400" placeholder="ภาพ: คณะศึกษาศาสตร์ มหาวิทยาลัยเกษตรศาสตร์"></label>
 <details><summary>หรือเลือกจากรูปที่อัปโหลดไว้แล้ว</summary><div><?php admin_media_pics('cover', $curCover ?: null, 'image', $curCover ? [$curCover] : []); ?></div></details><?= $err('cover') ?></section>
 
 <section class="box"><h2>สรุปสั้น</h2><label class="visually-hidden" for="summary">สรุปสั้น 1-2 ประโยค</label><textarea id="summary" name="summary" maxlength="4000" rows="4"><?= e($p['summary']) ?></textarea><p class="hint">1-2 ประโยค แสดงใต้หัวข้อและในหน้ารายการ</p></section>

@@ -212,6 +212,31 @@ function text_list($record, $key) {
     if (!is_array($value)) { return []; }
     return array_values(array_filter($value, static fn ($item) => is_string($item) && trim($item) !== ''));
 }
+// One reference line, escaped, with its web addresses made clickable: https://… links and bare DOIs
+// ("doi:10.…" or "10.1234/…", sent to doi.org). Trailing punctuation stays outside the link.
+function reference_html(string $text): string {
+    $pattern = '~(https?://[^\s<>"]+)|\b(?:doi:\s*)?(10\.\d{4,9}/[^\s<>"]+)~i';
+    $out = '';
+    $pos = 0;
+    if (preg_match_all($pattern, $text, $matches, PREG_SET_ORDER | PREG_OFFSET_CAPTURE)) {
+        foreach ($matches as $m) {
+            [$whole, $start] = $m[0];
+            $isUrl = isset($m[1]) && $m[1][1] !== -1 && $m[1][0] !== '';
+            $core = $isUrl ? $m[1][0] : $m[2][0];
+            $trail = '';
+            while ($core !== '' && strpbrk(substr($core, -1), '.,;:)]') !== false) {
+                $trail = substr($core, -1) . $trail;
+                $core = substr($core, 0, -1);
+            }
+            $href = $isUrl ? $core : 'https://doi.org/' . $core;
+            $shown = substr($whole, 0, strlen($whole) - strlen($trail));
+            $out .= e(substr($text, $pos, $start - $pos))
+                . '<a href="' . e($href) . '" target="_blank" rel="noopener">' . e($shown) . '</a>' . e($trail);
+            $pos = $start + strlen($whole);
+        }
+    }
+    return $out . e(substr($text, $pos));
+}
 // Newest first by date; with $featuredFirst, records marked "featured": true come before the rest.
 function sort_records(array $records, bool $featuredFirst = false): array {
     usort($records, static function (array $a, array $b) use ($featuredFirst): int {

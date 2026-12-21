@@ -7,13 +7,13 @@ require_once dirname(__DIR__) . '/functions.php';
 // Kinds that can be switched into each other, and the kinds that have a category.
 const ADMIN_KINDS_SWITCHABLE = ['research', 'innovations'];
 const ADMIN_KINDS_WITH_CATEGORY = ['research', 'innovations'];
-const POST_COLUMNS = ['kind', 'slug', 'title', 'summary', 'body', 'refs', 'audience', 'subjects', 'features', 'image', 'image_id', 'post_date',
+const POST_COLUMNS = ['kind', 'slug', 'title', 'summary', 'body', 'refs', 'audience', 'subjects', 'features', 'image', 'image_id', 'cover_credit', 'post_date',
     'author', 'category', 'tool_url', 'tool_label', 'download_id', 'download_label', 'featured', 'is_public', 'sort_order'];
 
 function admin_post_blank(string $kind): array {
     return ['id' => null, 'kind' => $kind, 'slug' => '', 'title' => '', 'summary' => '', 'post_date' => date('Y-m-d'), 'author' => '', 'category' => '',
         'tool_url' => '', 'tool_label' => '', 'download_id' => null, 'download_label' => '', 'featured' => 0, 'is_public' => 0, 'sort_order' => null,
-        'image_choice' => 'none', 'audience_text' => '', 'subjects_text' => '', 'features_text' => '', 'refs_text' => '', 'related' => [],
+        'image_choice' => 'none', 'cover_credit' => '', 'audience_text' => '', 'subjects_text' => '', 'features_text' => '', 'refs_text' => '', 'related' => [],
         'body' => [], 'content' => '', 'images' => [], 'tables' => [], 'to_top' => 0, 'was_public' => 0, 'upload_errors' => [], 'loaded_at' => '', 'force' => 0];
 }
 
@@ -32,6 +32,7 @@ function admin_post_state(array $row, array $links): array {
     $p = admin_post_blank($row['kind']);
     foreach (['id', 'slug', 'title', 'summary', 'post_date', 'author', 'category', 'tool_url', 'tool_label', 'download_label', 'sort_order'] as $k) { $p[$k] = $row[$k] ?? $p[$k]; }
     foreach (['summary', 'author', 'category', 'tool_url', 'tool_label', 'download_label', 'post_date'] as $k) { $p[$k] = (string) ($row[$k] ?? ''); }
+    $p['cover_credit'] = (string) ($row['cover_credit'] ?? '');
     $p['featured'] = (int) $row['featured']; $p['is_public'] = (int) $row['is_public'];
     $p['download_id'] = $row['download_id'] ? (int) $row['download_id'] : null;
     $p['image_choice'] = $row['image_id'] ? (string) (int) $row['image_id'] : (($row['image'] ?? '') !== '' ? 'keep' : 'none');
@@ -260,6 +261,7 @@ function admin_post_from_input(bool $upload = true): array {
     $p['was_public'] = in_flag('was_public');
     $p['is_public'] = $op === 'publish' ? 1 : ($op === 'draft' ? 0 : $p['was_public']);
     $p['image_choice'] = in_str('cover', 12) ?: 'none';
+    $p['cover_credit'] = in_line('cover_credit', 400);
     foreach (['audience', 'subjects', 'features', 'refs'] as $k) { $p[$k . '_text'] = in_str($k, 20000); }
     $p['related'] = [];
     foreach ((array) ($_POST['related'] ?? []) as $r) { if (is_string($r) && preg_match('~\A[a-z]+/[a-z0-9-]+\z~', $r)) { $p['related'][] = $r; } }
@@ -354,6 +356,7 @@ function admin_post_prepare(array $p, ?int $id): array {
     }
     $json = fn(array $a) => $a ? json_encode(array_values($a), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) : null;
     $vals = [
+        'cover_credit' => $p['cover_credit'] !== '' ? $p['cover_credit'] : null,
         'kind' => $p['kind'], 'slug' => $slug, 'title' => $p['title'], 'summary' => $p['summary'] !== '' ? $p['summary'] : null,
         'body' => json_encode($body, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), 'refs' => $json(admin_lines_to_list($p['refs_text'])),
         'audience' => $json(admin_lines_to_list($p['audience_text'])), 'subjects' => $json(admin_lines_to_list($p['subjects_text'])),
@@ -475,7 +478,7 @@ function admin_post_record(array $p): array {
     foreach ($body as $i => $b) { if (is_array($b) && isset($b['media'])) { $body[$i] = ['image' => 'media:' . (int) $b['media']] + array_diff_key($b, ['media' => 1]); } }
     $img = isset($v['image_id']) && $v['image_id'] ? 'media:' . (int) $v['image_id'] : '';
     if (!array_key_exists('image_id', $v) && $p['id']) { $o = admin_db()->prepare('SELECT image_id, image FROM posts WHERE id = ?'); $o->execute([$p['id']]); $o = $o->fetch(); $img = $o['image_id'] ? 'media:' . $o['image_id'] : (string) $o['image']; }
-    $rec = ['id' => $v['slug'] ?: 'preview', 'title' => $v['title'] ?: '(ยังไม่มีหัวข้อ)', 'summary' => (string) $v['summary'], 'image' => $img, 'date' => (string) $v['post_date'],
+    $rec = ['id' => $v['slug'] ?: 'preview', 'title' => $v['title'] ?: '(ยังไม่มีหัวข้อ)', 'summary' => (string) $v['summary'], 'image' => $img, 'cover_credit' => (string) $v['cover_credit'], 'date' => (string) $v['post_date'],
         'author' => (string) $v['author'], 'featured' => (bool) $v['featured'], 'public' => true, 'body' => $body];
     foreach (['category', 'tool_url', 'tool_label'] as $k) { if ($v[$k] !== null) { $rec[$k] = $v[$k]; } }
     foreach (['audience', 'subjects', 'features'] as $k) { if ($v[$k] !== null) { $rec[$k] = json_decode($v[$k], true); } }
