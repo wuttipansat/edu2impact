@@ -147,6 +147,8 @@ Any listing dataset may have `related`; in practice the links live on workshops.
 | `related_records($kind, $record)` | What the record links to, in list order; unknown kinds, missing targets, self links and duplicates are skipped |
 | `linked_records($kind, $record)` | `related_records()` plus every workshop whose `related` points at this record |
 
+The "โพสต์แนะนำ" column beside every post is automatic and needs no data entry. `recommended_records()` in includes/functions.php picks up to four posts: same type and category first, then the same type, then research and innovations; when the category has a post of another type, that post takes the last place. Linked cards already on the page are left out. The page asks for four more in the same way, which only tall screens show. Styles are `.post-rail` at the end of assets/css/theme.css.
+
 The detail page and search use `linked_records()`, so a research or innovation page lists the workshops that link to it without any change to research.json or innovations.json. The Workshop list does not show links. Card styles (`.record-related`) are in assets/css/main.css.
 
 `tools/validate_content.py` checks that each link is an object with exactly `kind` and `id`, that `kind` is one of the three datasets, that the record does not link to itself or repeat a link, and, after all files are loaded, that the target exists. A broken link is skipped on the page but fails validation.

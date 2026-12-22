@@ -308,6 +308,37 @@ function linked_records($kind, $record) {
     }
     return $found;
 }
+// Posts for the "โพสต์แนะนำ" column of a detail page: up to $limit items [['kind' => …, 'record' => […]], …].
+// Order: same type and category, then other posts of the same type, then research and innovations to fill the column.
+// When the category also has a post of another type, that post takes the last place, so readers see more than one section.
+// Each list starts at the post published just before this one and wraps around, so older posts get shown too.
+// Records in $exclude (the linked cards already on the page) and the post itself are left out.
+function recommended_records($kind, $record, array $exclude = [], int $limit = 4): array {
+    $selfId = (string) ($record['id'] ?? '');
+    $category = trim((string) ($record['category'] ?? ''));
+    $seen = [$kind . '/' . $selfId => true];
+    foreach ($exclude as $item) { $seen[$item['kind'] . '/' . $item['record']['id']] = true; }
+    $near = []; $across = []; $same = []; $other = [];
+    foreach (array_unique([$kind, 'research', 'innovations']) as $from) {
+        $records = sort_records(kind_label($from) !== '' ? linkable_records($from) : load_data($from));
+        if ($from === $kind) {
+            $at = array_search($selfId, array_column($records, 'id'), true);
+            if ($at !== false) { $records = array_merge(array_slice($records, $at + 1), array_slice($records, 0, $at)); }
+        }
+        foreach ($records as $candidate) {
+            $id = (string) ($candidate['id'] ?? '');
+            if ($id === '' || isset($seen[$from . '/' . $id])) { continue; }
+            $item = ['kind' => $from, 'record' => $candidate];
+            $sameCategory = $category !== '' && trim((string) ($candidate['category'] ?? '')) === $category;
+            if ($from === $kind) { if ($sameCategory) { $near[] = $item; } else { $same[] = $item; } }
+            elseif ($sameCategory) { $across[] = $item; }
+            else { $other[] = $item; }
+        }
+    }
+    $last = $across ? [array_shift($across)] : [];
+    $first = array_slice(array_merge($near, $across, $same, $other), 0, $limit - count($last));
+    return array_merge($first, $last);
+}
 function detail_url($kind, $id) {
     $routes = ['research' => 'research-detail.php', 'innovations' => 'innovation-detail.php', 'workshops' => 'workshop-detail.php', 'media' => 'media-detail.php', 'news' => 'news-detail.php'];
     return $routes[$kind] . '?id=' . rawurlencode($id);
